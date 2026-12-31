@@ -1,0 +1,8 @@
+m=4 L=12: 35820225 states, 67 sweeps, 84.6s, converged=True
+value for the first player to roll: +0.028803, win probability 0.5144
+m=3 L=28: 50979600 states, 67 sweeps, 121.0s, converged=True
+value for the first player to roll: +0.026617, win probability 0.5133
+m=4 L=16: 160022500 states, 73 sweeps, 737.0s, converged=True
+value for the first player to roll: +0.029358, win probability 0.5147
+m=3 L=36: 175403536 states, 70 sweeps, 755.9s, converged=True
+value for the first player to roll: +0.022316, win probability 0.5112

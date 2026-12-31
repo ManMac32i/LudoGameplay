@@ -1,0 +1,22 @@
+{
+ "capture": {
+  "cases": 715682,
+  "optimal": 706981,
+  "share": 0.9878423657434448
+ },
+ "home (no capture)": {
+  "cases": 526607,
+  "optimal": 340756,
+  "share": 0.6470783715370285
+ },
+ "enter (no capture)": {
+  "cases": 83354,
+  "optimal": 81271,
+  "share": 0.9750101974710272
+ },
+ "leader (otherwise)": {
+  "cases": 13184936,
+  "optimal": 7264378,
+  "share": 0.5509604293869913
+ }
+}

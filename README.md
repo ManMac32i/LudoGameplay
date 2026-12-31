@@ -219,7 +219,7 @@ A CPU is enough for everything. The trained networks were made with PyTorch 2.16
 
 | File | Content |
 |---|---|
-| `main.py` | runs the two first solvers |
+| `main.py` | runs the two first solvers and tests the four-player network |
 | `src/1_player_solver.py` | one player, two horses, full board (value iteration, value and policy) |
 | `src/2_player_solver.py` | two players, two horses each (value iteration) |
 | `src/one_player_solver.py` | exact one-player solver for any number of horses, used for the four-horse results |
@@ -236,7 +236,7 @@ Run every command from the main folder.
 
 | Experiment | Command | Time (2 to 4 cores) |
 |---|---|---|
-| both first solvers, small two-player board | `python main.py` | 15 s |
+| quick run of all three parts, small two-player board | `python main.py` | 30 s |
 | tests | `python -m pytest tests` | 10 s |
 | part 1 tables | `python experiments/run_experiments.py one` | 30 s |
 | part 2 tables | `python experiments/run_experiments.py two` | 2 min |

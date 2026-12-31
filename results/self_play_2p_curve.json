@@ -1,0 +1,68 @@
+[
+ {
+  "seconds": 0,
+  "games": 0,
+  "random": 0.509,
+  "rules": 0.346
+ },
+ {
+  "seconds": 60,
+  "games": 69029,
+  "random": 0.679,
+  "rules": 0.533
+ },
+ {
+  "seconds": 120,
+  "games": 132332,
+  "random": 0.684,
+  "rules": 0.563
+ },
+ {
+  "seconds": 180,
+  "games": 198585,
+  "random": 0.7,
+  "rules": 0.578
+ },
+ {
+  "seconds": 241,
+  "games": 256675,
+  "random": 0.684,
+  "rules": 0.56
+ },
+ {
+  "seconds": 301,
+  "games": 323569,
+  "random": 0.71,
+  "rules": 0.573
+ },
+ {
+  "seconds": 361,
+  "games": 382889,
+  "random": 0.725,
+  "rules": 0.537
+ },
+ {
+  "seconds": 421,
+  "games": 440573,
+  "random": 0.69,
+  "rules": 0.584
+ },
+ {
+  "seconds": 481,
+  "games": 509483,
+  "random": 0.72,
+  "rules": 0.575
+ },
+ {
+  "seconds": 541,
+  "games": 568793,
+  "random": 0.708,
+  "rules": 0.578
+ },
+ {
+  "seconds": 600,
+  "games": 630796,
+  "random": 0.704,
+  "rules": 0.591
+ }
+]

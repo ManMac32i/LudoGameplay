@@ -29,8 +29,6 @@ def valid_actions(board_state : tuple[int,int,int,int], roll : int, F):
     else:
         return ['PASS']
 
-
-
 def op_pos_to_own_coord(op_pos, L):
     """
     Convert opponent's position to active player's coordinate system
@@ -86,7 +84,6 @@ def make_step(board_state : tuple[int,int,int,int], roll, action, L, ):
     next_board_state[2:4] = sorted(next_board_state[2:4], reverse=True)
 
     return tuple(next_board_state)
-
 
 def solve(gamma = 0.9999, epsilon = 1e-4, max_iter = 100, L = 52):
     """
@@ -248,7 +245,6 @@ def solve(gamma = 0.9999, epsilon = 1e-4, max_iter = 100, L = 52):
     print(V[0,0])
     #save the value function map to a numpy file for later use
     np.save(f"ludo_2p_values_{L}.npy", V)
-
 
 if __name__ == "__main__":
     solve( L = 52)

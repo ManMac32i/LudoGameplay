@@ -11,4 +11,3 @@ report/*.log
 report/*.out
 report/*.fls
 report/*.fdb_latexmk
-report

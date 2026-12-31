@@ -1,5 +1,4 @@
  
- 
 def next_state(s1,s2, d):
   s = {}
   if s1 == 0 and s2 == 0:

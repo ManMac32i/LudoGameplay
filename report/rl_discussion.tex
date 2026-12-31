@@ -1,0 +1,22 @@
+\paragraph{Discussion.} In the 1800 seconds each network played about 250\,000 games.
+\begin{itemize}
+\item After one minute (8\,000 games) the network already holds its own against three rule-based
+players. It then improves slowly (Figure~\ref{fig:rl}) and reaches 38.9\,\% and 39.0\,\% for the two
+seeds. The reverse match agrees: one rule-based player wins only 14.8\,\% against three networks.
+\item The two seeds end at the same level, so the result does not depend on a lucky run.
+\item Even the best player loses often. With four players and one die, luck decides many games:
+with two players the exact optimum itself wins only 58.6\,\% against the rule-based player.
+\item The small gap to the optimum in the two-player check (48.8\,\% instead of 50\,\%) shows that the
+method works, but the four-player network has no such guarantee. We only know that it beats our
+fixed strategies, not how far it is from the best possible play. Self-play with more than two
+players also has no convergence guarantee, since the game is no longer a two-player zero-sum game.
+\item Reward shaping was not necessary. A game lasts about 400 rolls, but the targets use the
+network's own later guesses, so information about the winner moves back quickly.
+\item An unsuccessful approach: in a short trial we trained only on the final winner of 500 complete
+games at a time. After about 7\,000 games this network won 18\,\% against three rule-based players,
+and the method above 25\,\%. All boards of one game then share a single random label, which
+is a noisier signal.
+\item What we learned on the way: our first rule-based player sometimes refused to move because of a
+bug, and then lost even to random play. The high win rate of the network against it was
+meaningless. The tests now check that every fixed strategy always plays a legal move.
+\end{itemize}

@@ -1,0 +1,338 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\title{Optimal strategies for Ludo}
+\author{Victor Lidén \and Manuel Macis}
+\date{Optimization Under Uncertainty, take-home project}
+\begin{document}
+\maketitle
+
+\section{Rules}\label{sec:rules}
+The shared track has $L$ squares ($L$ is the $N$ of the assignment, a multiple of 4). Positions
+are counted by each player from their own start:
+\begin{center}
+$0$ = base,\quad $1$ = entry square,\quad $1,\dots,L-1$ = shared track,\quad
+$L,\dots,L+4$ = private lane,\quad $F=L+5$ = home.
+\end{center}
+A horse leaves the track after $L-1$ squares, so it never uses the square just before its own
+entry. The lane always has five squares. With $L=52$ this is the full-size board and $F=57$.
+\begin{itemize}
+\item \textbf{Entering.} A horse in base needs a six and goes to square 1.
+\item \textbf{Moving.} A horse at $p\ge1$ moves to $p+d$ if $p+d\le F$; home needs the exact roll.
+\item \textbf{Forced moves.} If a legal move exists, one must be played. Otherwise the roll is lost.
+\item \textbf{Extra roll.} A six gives another roll, even when it could not be used. There is no
+limit on consecutive sixes.
+\item \textbf{Captures.} Landing on a shared square that is not safe sends all opponent horses
+there back to base. There are no blocks, and horses can share squares.
+\item \textbf{Safe squares.} The four entry squares $1+kL/4$ and four squares
+$\mathrm{round}(8L/52)$ further. For $L=52$: 1, 9, 14, 22, 27, 35, 40, 48.
+\item \textbf{Several players.} With $P$ players the entry squares are $L/P$ squares apart.
+\end{itemize}
+In all experiments with captures $L\ge12$, since for $L=8$ every square is safe.
+
+\section{One player}
+\subsection{Model}
+\textbf{State.} The sorted positions $s=(p_1\ge\dots\ge p_m)$ of the $m$ horses, observed before
+the roll, plus the roll $d$ when a decision is taken. Horses are interchangeable, so there are
+$\binom{F+m}{m}$ position states. \textbf{Actions} $A(s,d)$: the horses that can use $d$, or the
+single action ``pass'' if there are none. \textbf{Transitions}: the chosen horse moves
+deterministically to $s'(s,d,a)$, and the next roll is uniform on $\{1,\dots,6\}$ and independent.
+\textbf{Cost}: 1 per roll. Lost rolls and extra rolls are therefore counted automatically.
+\textbf{Initial state} $(0,\dots,0)$; \textbf{terminal state} $s_F=(F,\dots,F)$.
+
+Let $W(s)$ be the minimal expected number of rolls from $s$, before the next roll. Conditioning on
+that roll gives
+\begin{equation}\label{eq:bellman}
+W(s)=1+\frac16\sum_{d=1}^{6}\min_{a\in A(s,d)}W\bigl(s'(s,d,a)\bigr),\qquad W(s_F)=0 .
+\end{equation}
+With the roll in the state, $V(s,d)=1+\min_a W(s'(s,d,a))$ and $W(s)=\frac16\sum_dV(s,d)$.
+
+Every policy finishes: in a non-terminal state a horse in base can use a six and a horse on the
+board can use a one, so some roll is usable with probability at least $1/6$. Each move raises
+$\sum_ip_i\le mF$, so the expected number of rolls is at most $6mF$.
+
+\subsection{Algorithm}
+The first solver (\texttt{src/1\_player\_solver.py}, two horses) applies value iteration to $V(s,d)$ until
+the largest change is below $10^{-12}$. It gives 44.7665 rolls for the full board.
+
+Iteration is in fact not needed. Each move raises $\sum_ip_i$, so the only cycle in the state graph
+is a lost roll, which stays in $s$. If $D(s)$ is the set of usable rolls, solving
+\eqref{eq:bellman} for $W(s)$ gives
+\begin{equation}\label{eq:closed}
+W(s)=\frac{6+\sum_{d\in D(s)}\min_aW(s'(s,d,a))}{|D(s)|} .
+\end{equation}
+One backward pass through the states is exact up to rounding, so no stopping criterion is needed.
+States are numbered by the rank of the sorted tuple, which increases with every move; the table is
+one array of length $\binom{F+m}{m}$. The code is \texttt{src/one\_player\_solver.py}. It agrees with
+the first solver, with an independent implementation in exact fractions, and with simulation.
+
+\subsection{Results}
+The full game with four horses has 521\,855 states and takes less than a second. Its optimal
+expected number of rolls is \textbf{80.2269}. Five horses (6.5 million states) take about five
+seconds. The size of the table, not the time, is the limit: it grows like $F^m/m!$.
+
+\begin{table}[ht]\centering
+\input{tables/one_player}
+\caption{Optimal expected number of rolls $W(0,\dots,0)$.}\label{tab:one}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{figures/one_player}
+\caption{Left: optimal expected rolls. Right: exact cost of simple priority rules.}\label{fig:one}
+\end{figure}
+
+\paragraph{Properties of the optimal policy.} We checked every state and roll with at least two
+choices, for $m\le4$ and $L\in\{12,20,28,36,44,52\}$, and for $m=5$ and $L\in\{8,20,52\}$.
+\begin{description}
+\item[P1. Enter on a six.] If a horse is in base and the roll is six, entering is optimal. No
+exception in any instance (34\,136 cases for $m=4$, $L=52$).
+\item[P2. Go home when possible.] If P1 does not apply and a horse can go home exactly, doing so is
+optimal. No exception for $m\le4$ (203\,320 cases for $m=4$, $L=52$).
+\item[P3. Otherwise move the leader, until it is near home.] With two horses on the full board,
+moving the last horse is better only when the leader is at square 43 or later, that is, within 14
+squares of home (Figure~\ref{fig:map}). Proposition~\ref{prop:six} suggests why: inside the
+last six squares a small step brings a horse no closer to finishing on average, so the roll is
+better spent on the horse behind.
+\end{description}
+The rule ``enter, else home, else leader'' costs only 0.18 rolls more than the optimum with four
+horses. Not entering first costs 10.8 rolls (Figure~\ref{fig:one}).
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.92\textwidth]{figures/leader_map}
+\caption{Two horses, $L=52$: rolls saved by moving the leader instead of the last horse. Blue: move
+the leader. Orange: move the last horse. White: no choice, or below the diagonal.}\label{fig:map}
+\end{figure}
+
+\subsection{Bonus: proofs}
+\begin{proposition}\label{prop:six}
+A single horse with $1\le k\le6$ squares to go needs 6 rolls on average, whatever $k$.
+\end{proposition}
+\begin{proof}
+Let $h(k)$ be this number, $h(0)=0$. Exactly the rolls $1,\dots,k$ are usable, so by
+\eqref{eq:closed} $h(k)=\bigl(6+\sum_{j=0}^{k-1}h(j)\bigr)/k$. For $k=1$ this is 6. If
+$h(1)=\dots=h(k-1)=6$, then $h(k)=(6+6(k-1))/k=6$.
+\end{proof}
+So moving a lone horse inside the last six squares gains nothing until it reaches home.
+
+For P1 and P2 we first consider the \emph{game with passing}, in which a player may refuse a roll.
+It is a relaxation of our game, and on the full board the difference in value is small (80.2097
+against 80.2269 rolls for four horses).
+
+\begin{theorem}[Enter on a six]\label{thm:enter}
+In the game with passing, if the roll is six and a horse is in base, entering a horse is optimal.
+\end{theorem}
+\begin{proof}
+Let $b$ be a horse in base. Take any policy $A$ that instead uses the six to move a horse $x$ from
+$p\ge1$ to $p+6\le F$, and that finishes with probability one (otherwise its cost is infinite). We
+build a policy $B$ that enters $b$ now and finishes at the same time as $A$ for every sequence of
+rolls.
+
+After the first move, $A$ has $x$ six squares ahead of its place in $B$, $b$ is in base for $A$ and
+on square 1 for $B$, and all other horses agree. Until $A$ next enters a horse, $B$ copies $A$: the
+same horse moves by the same roll, and $B$ passes when $A$ passes or has no move. This is legal,
+because every horse that $A$ moves is at the same place in $B$, or, for $x$, six squares further
+back. So the relation between the two boards is kept.
+
+Horses in base are interchangeable, so we may call the first horse that $A$ enters $b$. $A$ cannot
+finish without entering it. When that happens the roll is a six, and $B$ uses it to move $x$ by six
+squares, to the place $x$ has in $A$. Now both boards are identical, and $B$ copies $A$ until
+the end.
+
+If $A$ passes on the first six instead, let $B$ enter $b$ and copy $A$ until $A$ enters $b$; $B$
+then passes and the boards coincide. So no first decision is better than entering.
+\end{proof}
+
+\begin{theorem}[Go home when possible]\label{thm:home}
+In the game with passing, if a horse can reach home exactly with roll $d$, then moving it home is at
+least as good as passing or moving any other horse that is on the board.
+\end{theorem}
+\begin{proof}
+Let $x$ be at $F-d$. Suppose $A$ moves another horse $y$ from $q\ge1$ to $q+d\le F$. Let $B$ move
+$x$ home. We maintain the relation, for some $r\ge1$ and $q'\ge1$,
+\[
+A:\ x=F-r,\ y=q'+r,\qquad B:\ x=F,\ y=q',\qquad\text{all other horses equal.}
+\]
+It holds after the first move with $r=d$, $q'=q$. At a later roll $e$:
+\begin{itemize}
+\item if $A$ moves another horse, or passes, $B$ does the same;
+\item if $A$ moves $y$ by $e$, $B$ moves $y$ by $e$, which is legal since $y$ is further back in $B$;
+the relation holds with $q'+e$;
+\item if $A$ moves $x$ by $e\le r$, $B$ moves $y$ by $e$. In $A$, $x=F-(r-e)$ and
+$y=(q'+e)+(r-e)$, so the relation holds with $r-e$ and $q'+e$. If $e=r$ the boards are identical.
+\end{itemize}
+While $r\ge1$, $A$ has not finished. So before $A$ finishes the boards become identical, and $B$
+finishes at the same time. If $A$ passes at the first roll, $B$ moves $x$ home and copies $A$, passing
+whenever $A$ moves $x$; $B$ finishes no later.
+\end{proof}
+
+\paragraph{What changes when moves are forced.} The proofs use passing at one point only: when $A$
+has no legal move, $B$ may still have one, and our rules then force $B$ to move. This matters. With
+distances to home $\{1,3\}$ the expected number of rolls is 10 with forced moves and 9 with
+passing, because a two should be refused.
+\begin{itemize}
+\item \textbf{P2 fails for five horses.} With distances to home $\{3,3,3,5,9\}$ and a five, going
+home leads to an expected 16.79 further rolls, and moving the last horse from 9 to 4 to 16.54. This was
+confirmed in exact fractions. On every board tried with $m=5$ there are 32 such cases.
+\item \textbf{For our actual game}, P1 and P2 with $m\le4$ are therefore established by complete
+enumeration on the boards listed above, including the full-size one, and not by the theorems. The
+smallest margin on the full board is $1.1\cdot10^{-5}$ rolls, far above rounding error.
+\item \textbf{Open.} We found no exception to P1 with forced moves, but have no proof for general
+$m$ and $L$.
+\end{itemize}
+
+\section{Two players}
+\subsection{Model}
+\textbf{State}: the sorted positions of both players, the player to roll, and the roll when a
+decision is taken. \textbf{Legal actions}: as before, for the player who rolled. \textbf{Chance}:
+independent uniform rolls. \textbf{Transitions}: the move, a possible capture, then the same player
+rolls after a six and the opponent otherwise. \textbf{Payoff}: $+1$ if player 1 wins, $-1$ if player 2
+wins, 0 for a game that never ends.
+
+Let $v_1(x,y)$ and $v_2(x,y)$ be the values \emph{for player 1} when player 1 has positions $x$,
+player 2 has $y$, and player 1 or 2 is about to roll. Then
+\begin{align*}
+v_1(x,y)&=\tfrac16\Bigl[\max_av_1(x'_6,y'_6)+\sum_{d=1}^5\max_av_2(x'_d,y'_d)\Bigr],\\
+v_2(x,y)&=\tfrac16\Bigl[\min_av_2(x'_6,y'_6)+\sum_{d=1}^5\min_av_1(x'_d,y'_d)\Bigr],
+\end{align*}
+with $v=1$ when $x$ is all home and $v=-1$ when $y$ is. The board is symmetric, so
+$v_2(x,y)=-v_1(y,x)$, and one table $V(\text{mover},\text{other})$ is enough:
+\begin{equation}\label{eq:two}
+V(x,y)=\frac16\Bigl[\max_aV(x'_6,y'_6)-\sum_{d=1}^{5}\min_aV(y'_d,x'_d)\Bigr].
+\end{equation}
+The optimal policy of both players takes the best move in \eqref{eq:two}.
+
+\begin{proposition}\label{prop:end}
+Under any strategies of the two players, the game ends with probability one, and the expected number
+of rolls is finite.
+\end{proposition}
+\begin{proof}
+Take any position, with player $A$ about to roll. Suppose $A$ rolls sixes until no six is playable. Each
+playable six must be used and moves a horse forward, so this takes a bounded number of rolls. Then
+every horse of $A$ is at $F-5=L$ or beyond, in the lane or home, and can no longer be captured.
+Suppose that from then on the rolls of $A$ are ones and those of the opponent are twos. Every one
+moves a horse of $A$ that is not yet home, so after at most $5m$ further turns $A$ has won, unless
+the opponent won before. Hence there are $K$ and $\delta>0$, depending only on $m$ and $L$, such
+that the game ends within $K$ rolls with probability at least $\delta$, from every position and for
+all strategies. So $\Prob(\text{more than }nK\text{ rolls})\le(1-\delta)^n$.
+\end{proof}
+The value is therefore $2\,\Prob(\text{win})-1$. No discount and no finite horizon is needed.
+\enlargethispage{\baselineskip}
+
+\subsection{Algorithm}
+Captures and lost rolls create cycles, so a single backward pass is not enough and we iterate
+\eqref{eq:two} in place, from positions near the end to the start. By
+Proposition~\ref{prop:end} the $K$-step operator is a contraction with factor $1-\delta$ in the
+maximum norm, so the iteration converges to the unique solution.
+
+The first solver (\texttt{src/2\_player\_solver.py}) stores all transitions in tables and stops when
+the largest change is below a tolerance. The second one (\texttt{src/two\_player\_fast.py}) stores only
+two small tables per player (rank after a move, rank after a capture on a square), which gives each
+transition with two lookups and works for any number of horses.
+
+\paragraph{Assessing convergence.} A small change between sweeps does not bound the error. We
+therefore iterate two tables, a lower bound started at $-1$ and an upper bound started at $+1$. The
+operator is monotone when the opponent's terms are taken from the other table, so the true value
+stays between them, and their largest gap bounds the error in every state (up to rounding).
+Figure~\ref{fig:conv} shows this for the full board.
+
+\paragraph{Discount.} The first solver uses $\gamma=0.9999$ per roll and stops at $10^{-4}$.
+This solves a slightly different game, in which long games count for less. On the full board it gives
+0.02102 instead of 0.02114. The second solver uses $\gamma=1$, and all results below come from it.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.92\textwidth]{figures/two_player_convergence}
+\caption{Two horses each, $L=52$: bounds on the value of the start position, and the largest gap
+between the bounds over all 2.9 million states.}\label{fig:conv}
+\end{figure}
+
+\subsection{Results}
+\begin{table}[ht]\centering
+\input{tables/two_player}
+\caption{Two-player instances. ``Value'' is the value of the start position for the player who rolls
+first. Error: certified gap, or ($^*$) largest change in the last sweep. Times are for two cores.}\label{tab:two}
+\end{table}
+
+Rolling first is worth little: on the full board with two horses the first player wins 51.06\,\% of
+the games; with two horses the advantage shrinks as $L$ grows (Table~\ref{tab:two}). The full board with two
+horses each takes 1014 seconds with the first solver and about 9 seconds with the second (four
+cores, no bounds). The largest instance solved has \input{tables/largest}states. The full
+game with four horses each would have $521\,855^2\approx2.7\cdot10^{11}$ states, more than a
+terabyte even in single precision, so exact methods stop here.
+
+\paragraph{Strategy.} Table~\ref{tab:pos} shows optimal choices on the full board with two horses
+each. Over all positions with a real choice (one move strictly better):
+\input{tables/two_stats}
+The one-player rules survive in part. Entering is still almost always right. Going home is not: a
+horse in the lane is already safe, so the roll is often better spent on a horse that is not.
+
+\begin{table}[ht]\centering\small
+\input{tables/positions}
+\caption{Two horses each, $L=52$. Positions are counted from each player's own start; the square $p$ of
+one player is the square $p\pm26$ of the other. The best move is in bold.}\label{tab:pos}
+\end{table}
+
+\section{Bonus: four players, self-play}
+\subsection{Approach}
+\textbf{Method.} The rules are known and only the dice are random, so we learn a value function and
+choose the move that leads to the best position, as in TD-Gammon. A network
+$v_\theta(s)\in\Delta^4$ gives the probability that each of the four players wins, seen from the
+player about to roll. This is the four-player version of $V$ in \eqref{eq:two}. The player who moves
+picks the legal move with the highest own winning probability.
+
+\textbf{Input and network.} The board is a table with one row per player and one column per horse;
+row 0 is always the player who rolls next, so all seats can share one network. Each horse has one of
+58 positions, in the coordinates of its own player. A learned vector of size 256 for each player row
+and position is summed over the 16 horses, followed by a hidden layer of 128 units and a softmax
+over the players.
+
+\textbf{Training.} Four copies of the current network play 500 games in parallel. After every 32
+rolls we go backwards through them: the target for a board is the network's guess one roll later
+(weight 0.1) mixed with the target one roll later (weight 0.9), and it is the actual winner when the
+game ended. These are $\lambda$-returns with $\lambda=0.9$. We minimise the cross-entropy with Adam,
+with a learning rate decreasing from $10^{-3}$ to $5\cdot10^{-5}$. The players always choose the
+move they think is best; the dice alone give enough variety. The only reward is the final win; no
+shaping was used. Training runs for 1800 seconds on one CPU core. The program
+(\texttt{src/self\_play.py}) uses only NumPy and PyTorch.
+
+\textbf{Opponents for evaluation.} \emph{Random}: a random legal move. \emph{Leader}: the most
+advanced horse that can move. \emph{Rule-based}: capture, else go home, else enter, else prefer
+safe squares and do not leave them, else leader.
+
+\subsection{Check against the exact solution}
+\input{tables/rl_check}
+
+\subsection{Results on the full game}
+\begin{table}[ht]\centering
+\input{tables/rl_four}
+\caption{Full board, four players, four horses each. One player of the first kind against three of
+the second; equal strength is 25\,\%. The starting player rotates. Brackets: 95\,\%
+Wilson interval.}\label{tab:four}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.72\textwidth]{figures/self_play}
+\caption{Wins of the network during training, 1000 games per point. The seeds differ only in the
+random numbers of training.}\label{fig:rl}
+\end{figure}
+
+\input{rl_discussion}
+
+\section{Conclusions}
+\begin{itemize}
+\item The one-player game is solved exactly at full size: 80.23 expected rolls. The optimal policy
+is close to ``enter, else home, else leader''. The first two parts of that rule are proved
+when passing is allowed; with forced moves the second one fails from five horses on.
+\item The two-player game ends with probability one and is solved with certified error on
+the full board with two horses each. The first player wins 51.06\,\% of the games.
+\item For four players, self-play with a value network trained for thirty minutes on one core
+beats all our fixed strategies.
+\end{itemize}
+\end{document}

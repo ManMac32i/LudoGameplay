@@ -1,0 +1,9 @@
+With two players and two horses each, the optimum is known from Part 2. We trained the same method for 600 seconds and played 40\,000 games per pairing:
+\begin{center}\begin{tabular}{lll}\toprule
+player & against & wins of the player\\\midrule
+optimal & rule-based & 58.6\,\% [58.1, 59.0]\\
+network & rule-based & 58.1\,\% [57.7, 58.6]\\
+network & optimal & 48.8\,\% [48.3, 49.2]\\
+rule-based & optimal & 41.2\,\% [40.7, 41.6]\\\bottomrule
+\end{tabular}\end{center}
+The predicted winning probability of the start position is 0.5106, the exact one 0.5106. Over 20\,000 random positions, many of which never occur in good play, the mean absolute error is 0.016.

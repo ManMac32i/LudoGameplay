@@ -1,4 +1,4 @@
-from src import solve_one_player, solve_two_players
+from src import *
 
 # Number of squares on the two-player board (a multiple of 4).
 # 12 takes a few seconds. 52 is the full board, but it takes about 15 minutes.

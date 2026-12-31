@@ -2,7 +2,7 @@
 
 Take-home project for Optimization Under Uncertainty: we model Ludo, compute optimal
 strategies with dynamic programming, and train a four-player agent by self-play.
-This file answers each point of the [assignment](ASSIGNMENT.md) in short. The full
+This file answers each point of the assignment in short. The full
 derivations and all tables are in the [report](report/main.pdf).
 
 | Main result | |
